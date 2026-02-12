@@ -1,0 +1,26 @@
+Il faut tout laisser dans le meme fichier
+
+Exercice 1 : compile s'éxécute et est commenté
+Hash.h Hash.c main.c
+Pour compiler : gcc -o main main.c Hash.c
+Pour executer : ./main
+
+Exercice 2 :
+Segment.c Segment.h main2.c
+Pour compiler : gcc main2.c Segment.c Hash.c -o main2
+Pour executer : ./main2
+
+Exercice 3 :
+parser.h parser.c main3.c
+Pour compiler : gcc -o main3 main3.c parser.c Hash.c
+Pour executer : ./main3
+
+Exercice 4 :
+ds.h ds.c main4.c
+Pour compiler : gcc main4.c ds.c Segment.c Hash.c -o main4
+Pour exercuter : ./main4
+
+Exercice 5 :
+
+Pour compiler :
+Pour executer :

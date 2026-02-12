@@ -1,0 +1,7 @@
+.DATA
+var1 DW 10
+var2 DB 20
+.CODE
+MOV AX, var1
+ADD AX, var2
+LOOP: JMP LOOP
