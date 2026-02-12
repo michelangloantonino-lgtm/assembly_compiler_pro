@@ -125,63 +125,85 @@ void allocate_code_segment(CPU *cpu, Instruction **code_instructions, int code_c
     fprintf(stderr, "allocate_code_segment : aucun bloc libre suffisant\n");
 }
 
-// ex 6.4 & 7.3
-
+// ex 6.4 & 7.3 & 8.7
 int handle_instruction(CPU *cpu, Instruction *instr, void *src, void *dest) {
+    if (!cpu || !instr) return -1;
+
+    // MOV dst, src
     if (strcmp(instr->mnemonic, "MOV") == 0) {
         handle_MOV(cpu, src, dest);
+        return 0;
     }
+    // ADD dst, src
     else if (strcmp(instr->mnemonic, "ADD") == 0) {
-        *(int*)dest = *(int*)dest + *(int*)src;
+        *(int*)dest += *(int*)src;
+        return 0;
     }
+    // CMP dst, src
     else if (strcmp(instr->mnemonic, "CMP") == 0) {
-        if (*(int*)dest == *(int*)src) {
-            hashmap_change(cpu->context, "ZF", 1);
-        } else if (*(int*)dest < *(int*)src) {
-            hashmap_change(cpu->context, "SF", 1);
-        }
+        int *zf = (int*)hashmap_get(cpu->context, "ZF");
+        int *sf = (int*)hashmap_get(cpu->context, "SF");
+        if (zf) *zf = (*(int*)dest == *(int*)src);
+        if (sf) *sf = (*(int*)dest < *(int*)src);
+        return 0;
     }
+    // JMP address
     else if (strcmp(instr->mnemonic, "JMP") == 0) {
         hashmap_change(cpu->context, "IP", atoi(instr->operand1));
+        return 0;
     }
+    // JZ address
     else if (strcmp(instr->mnemonic, "JZ") == 0) {
         if (hashmap_get(cpu->context, "ZF") == 1) {
             hashmap_change(cpu->context, "IP", atoi(instr->operand1));
         }
+        return 0;
     }
+    // JNZ address
     else if (strcmp(instr->mnemonic, "JNZ") == 0) {
         if (hashmap_get(cpu->context, "ZF") == 0) {
             hashmap_change(cpu->context, "IP", atoi(instr->operand1));
         }
+        return 0;
     }
+    // HALT
     else if (strcmp(instr->mnemonic, "HALT") == 0) {
         Segment *free_seg = cpu->memory_handler->free_list;
         hashmap_change(cpu->context, "IP", free_seg->start + free_seg->size);
         return 0;
     }
-    // Exercice 7.3 : PUSH
+    // PUSH reg ou PUSH
     else if (strcmp(instr->mnemonic, "PUSH") == 0) {
         const char *reg = instr->operand1 ? instr->operand1 : "AX";
         int val = hashmap_get(cpu->context, reg);
         if (push_value(cpu, val) != 0) {
-            fprintf(stderr, "handle_instruction: PUSH overflow\\n");
+            fprintf(stderr, "handle_instruction: PUSH overflow\n");
             return -1;
         }
-        return 1;
+        return 0;
     }
-    // Exercice 7.3 : POP
+    // POP reg ou POP
     else if (strcmp(instr->mnemonic, "POP") == 0) {
         const char *reg = instr->operand1 ? instr->operand1 : "AX";
         int popped;
         if (pop_value(cpu, &popped) != 0) {
-            fprintf(stderr, "handle_instruction: POP underflow\\n");
+            fprintf(stderr, "handle_instruction: POP underflow\n");
             return -1;
         }
         hashmap_change(cpu->context, reg, popped);
-        return 1;
+        return 0;
+    }
+    // ALLOC : allocation dynamique du segment ES
+    else if (strcmp(instr->mnemonic, "ALLOC") == 0) {
+        return alloc_es_segment(cpu);
+    }
+    // FREE : libération du segment ES
+    else if (strcmp(instr->mnemonic, "FREE") == 0) {
+        return free_es_segment(cpu);
     }
 
-    return 1;
+    fprintf(stderr, "handle_instruction: mnémonique inconnu '%s'\n", instr->mnemonic);
+    return -1;
 }
 
 // ex 6.5
@@ -547,7 +569,7 @@ int free_es_segment(CPU *cpu) {
     return 0;
 }
 
-// 8.7
+
 
 
 

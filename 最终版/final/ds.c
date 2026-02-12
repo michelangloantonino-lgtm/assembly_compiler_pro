@@ -3,47 +3,69 @@
 #include <stdlib.h>
 #include <string.h>
 
-//4.1
+//4.1 & ex 6.2 & ex 7.1 & ex 8.4
 //initialise le processeur et les structures associées
-CPU *cpu_init(int memory_size){
+CPU *cpu_init(int memory_size) {
     CPU *processeur = (CPU *)malloc(sizeof(CPU));
-    if (processeur == NULL){
-        printf("Erreur d'allocation du processeur");
+    if (processeur == NULL) {
+        fprintf(stderr, "Erreur d'allocation du processeur\n");
         return NULL;
     }
 
-    processeur->memory_handler = memory_init(memory_size); //appel a une fonction de l'ex2
-    if (processeur->memory_handler == NULL){
-        printf("Erreur d'allocation du gestionaire de mémoire\n");
+    // Gestionnaire de mémoire (Ex2)
+    processeur->memory_handler = memory_init(memory_size);
+    if (processeur->memory_handler == NULL) {
+        fprintf(stderr, "Erreur d'allocation du gestionnaire de mémoire\n");
         free(processeur);
         return NULL;
     }
-    
-    processeur->context = (HashMap*)malloc(sizeof(HashMap));
-    if (processeur->context == NULL){
-        printf("Erreur d'allocation de la hashmap\n");
-        free(processeur->memory_handler);
-        free(processeur);
-        return NULL;
-    }
+
+    // Contexte des registres
     processeur->context = hashmap_create();
-    hashmap_insert(processeur->context,"AX",0); //on rentre les registres et leur valeurs
-    hashmap_insert(processeur->context,"BX",0);
-    hashmap_insert(processeur->context,"CX",0);
-    hashmap_insert(processeur->context,"DX",0);
-
-    processeur->constant_pool = (HashMap*)malloc(sizeof(HashMap));
-    if (processeur->constant_pool == NULL){
-        printf("Erreur d'allocation de la hashmap\n");
-        free(processeur->memory_handler);
-        free(processeur->context);
+    if (processeur->context == NULL) {
+        fprintf(stderr, "Erreur d'initialisation du contexte de registres\n");
+        memory_destroy(processeur->memory_handler);
         free(processeur);
         return NULL;
     }
+
+    // Registres généraux
+    hashmap_insert(processeur->context, "AX", 0);
+    hashmap_insert(processeur->context, "BX", 0);
+    hashmap_insert(processeur->context, "CX", 0);
+    hashmap_insert(processeur->context, "DX", 0);
+    // Registres de contrôle
+    hashmap_insert(processeur->context, "IP", 0);
+    hashmap_insert(processeur->context, "ZF", 0);
+    hashmap_insert(processeur->context, "SF", 0);
+    // Registres de pile
+    hashmap_insert(processeur->context, "SP", 0);
+    hashmap_insert(processeur->context, "BP", 0);
+    // Registre d'Extra Segment
+    hashmap_insert(processeur->context, "ES", -1);
+
+    // Pool de constantes pour adressage immédiat
     processeur->constant_pool = hashmap_create();
+    if (processeur->constant_pool == NULL) {
+        fprintf(stderr, "Attention: échec de création du constant_pool\n");
+    }
+
+    // Allocation du segment de pile SS (128 unités) à la fin de la mémoire
+    const int ss_size = 128;
+    int ss_start = memory_size - ss_size;
+    if (create_segment(processeur->memory_handler, "SS", ss_start, ss_size) != 0) {
+        fprintf(stderr, "cpu_init: échec allocation du segment SS\n");
+    }
+    // Initialisation de SP et BP au sommet de la pile
+    int *sp = (int *)hashmap_get(processeur->context, "SP");
+    int *bp = (int *)hashmap_get(processeur->context, "BP");
+    if (sp) *sp = ss_start + ss_size;
+    if (bp) *bp = ss_start + ss_size;
 
     return processeur;
 }
+
+
 
 //4.2
 //libere toutes les structures du processeur puis le processeur
@@ -155,3 +177,4 @@ void allocate_varibales(CPU *cpu, Instruction** data_instructions, int data_coun
         store(cpu->memory_handler, "DS", i, value);
     }
 }
+

@@ -91,6 +91,17 @@ int hashmap_remove(HashMap *map, const char *key){
 	return 0;
 }
 
+
+//change the value of the key who is already in the tableau
+int hashmap_change(HashMap *map,const char *key,void *val){
+    if(hashmap_remove(map,key) == -1){
+        return 0;
+    }
+    hashmap_insert(map,key,val);
+    return 1;
+}
+
+
 //1.6
 // on free les elements de la map puis la map
 void hashmap_destroy(HashMap *map) {

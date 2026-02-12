@@ -129,23 +129,29 @@ void handle_MOV(CPU* cpu, void* src, void* dest) {
     *(int*)dest = *(int*)src;
 }
 
-// 5.7 & 5.8
+// 5.7 & 5.8 & 8.2
 
 void* resolve_addressing(CPU* cpu, const char* operand) {
-    if (immediate_addressing(cpu, operand)){
-        return immediate_addressing(cpu, operand);
-    }
-    if (register_addressing(cpu, operand)){
-        return register_addressing(cpu, operand);
-    }
-    if (memory_direct_addressing(cpu, operand)){
-        return memory_direct_addressing(cpu, operand);
-    }
-    if (register_indirect_addressing(cpu, operand)){
-        return register_indirect_addressing(cpu, operand);
-    }
+    void* ptr = NULL;
+    // 1. Adressage avec override de segment explicite [SEG:REG]
+    ptr = segment_override_addressing(cpu, operand);
+    if (ptr) return ptr;
+    // 2. Adressage immédiat
+    ptr = immediate_addressing(cpu, operand);
+    if (ptr) return ptr;
+    // 3. Adressage par registre
+    ptr = register_addressing(cpu, operand);
+    if (ptr) return ptr;
+    // 4. Adressage mémoire direct [i]
+    ptr = memory_direct_addressing(cpu, operand);
+    if (ptr) return ptr;
+    // 5. Adressage indirect par registre [REG]
+    ptr = register_indirect_addressing(cpu, operand);
+    if (ptr) return ptr;
+    // Aucun mode applicable
     return NULL;
 }
+
 
 CPU* setup_test_environment () {
     // Initialiser le CPU
